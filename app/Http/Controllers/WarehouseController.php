@@ -10,11 +10,7 @@ class WarehouseController extends Controller
     public function index()
     {
         $items = Warehouse::latest()->paginate(20);
-        $transfers = WarehouseTransfer::with(['mainWarehouse'])
-            ->latest()
-            ->take(10)
-            ->get();
 
-        return view('warehouses.index', compact('items', 'transfers'));
+        return view('warehouses.index', compact('items'));
     }
 }

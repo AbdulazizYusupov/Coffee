@@ -20,7 +20,7 @@
                         <th>Nomi</th>
                         <th>O'lchami</th>
                         <th>Turi</th>
-                        <th>Turi</th>
+                        <th>Birlik</th>
                         <th>Miqdor</th>
                         <th>Amallar</th>
                     </tr>

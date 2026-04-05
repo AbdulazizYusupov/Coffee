@@ -36,11 +36,20 @@
                         @if($drink->category)
                             <span class="badge badge-blue">{{ $drink->category->name }}</span>
                         @endif
-                        <span class="drink-type">{{ ucfirst($drink->type) }}</span>
+                        <span class="badge badge-type">{{ ucfirst($drink->type) }}</span>
                     </div>
-                    <div class="drink-bottom">
-                        <span class="drink-size">{{ $drink->size }} ml</span>
-                        <span class="drink-price">{{ number_format($drink->price) }} so'm</span>
+                    {{-- Sizelar --}}
+                    <div class="sizes-row">
+                        @foreach($drink->sizes as $size)
+                            <div class="size-chip">
+                                <span class="size-label">{{ $size->label }}</span>
+                                <span class="size-ml">{{ $size->ml }}ml</span>
+                                <span class="size-price">{{ number_format($size->price) }}</span>
+                            </div>
+                        @endforeach
+                        @if($drink->sizes->isEmpty())
+                            <span style="font-size:12px;color:var(--text-muted)">Narx belgilanmagan</span>
+                        @endif
                     </div>
                 </div>
                 <div class="drink-actions">
@@ -53,8 +62,7 @@
                     </a>
                     <form action="{{ route('drinks.destroy', $drink) }}" method="POST"
                         onsubmit="return confirm('O\'chirishni tasdiqlaysizmi?')">
-                        @csrf
-                        @method('DELETE')
+                        @csrf @method('DELETE')
                         <button type="submit" class="btn-icon btn-icon-delete" title="O'chirish">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                                 stroke-linecap="round" stroke-linejoin="round">
@@ -71,16 +79,14 @@
         @empty
             <div class="empty-state">
                 <div class="empty-icon">☕</div>
-                <p>Hali ichimliklar qo'shilmagan</p>
-                <a href="{{ route('drinks.create') }}" class="btn-primary">+ Birinchi ichimlikni qo'shish</a>
+                <p>Ichimliklar topilmadi</p>
+                <a href="{{ route('drinks.create') }}" class="btn-primary" style="margin-top:14px">+ Qo'shish</a>
             </div>
         @endforelse
     </div>
 
     @if($drinks->hasPages())
-        <div class="pagination">
-            {{ $drinks->appends(request()->query())->links('vendor.pagination.custom') }}
-        </div>
+        <div class="pagination">{{ $drinks->appends(request()->query())->links('vendor.pagination.custom') }}</div>
     @endif
 
 @endsection
@@ -94,18 +100,19 @@
         }
 
         .tab {
-            padding: 8px 16px;
-            border-radius: 10px;
+            padding: 7px 16px;
+            border-radius: 20px;
             font-size: 13px;
             font-weight: 500;
-            text-decoration: none;
             color: var(--text-muted);
+            text-decoration: none;
             background: white;
-            border: 1px solid #e8ddd5;
+            border: 1.5px solid #e8ddd5;
             transition: all 0.2s;
         }
 
-        .tab.active {
+        .tab.active,
+        .tab:hover {
             background: var(--coffee-warm);
             color: white;
             border-color: var(--coffee-warm);
@@ -113,18 +120,17 @@
 
         .drinks-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 14px;
         }
 
         .drink-card {
             background: white;
             border-radius: 16px;
             border: 1px solid #ede3d8;
-            padding: 16px;
+            overflow: hidden;
             display: flex;
-            align-items: center;
-            gap: 14px;
+            flex-direction: column;
             transition: transform 0.2s, box-shadow 0.2s;
         }
 
@@ -134,15 +140,12 @@
         }
 
         .drink-thumb {
-            width: 56px;
-            height: 56px;
-            border-radius: 14px;
-            flex-shrink: 0;
-            background: linear-gradient(135deg, var(--coffee-mid), var(--coffee-warm));
+            height: 120px;
+            background: linear-gradient(135deg, var(--cream-2), var(--coffee-light));
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 24px;
+            font-size: 44px;
             overflow: hidden;
         }
 
@@ -153,61 +156,70 @@
         }
 
         .drink-info {
+            padding: 12px 14px;
             flex: 1;
-            min-width: 0;
         }
 
         .drink-name {
             font-size: 15px;
-            font-weight: 500;
+            font-weight: 600;
             color: var(--coffee-dark);
-            margin-bottom: 4px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            margin-bottom: 6px;
         }
 
         .drink-meta {
             display: flex;
             gap: 6px;
-            align-items: center;
             flex-wrap: wrap;
-            margin-bottom: 4px;
+            margin-bottom: 10px;
         }
 
-        .drink-type {
+        .badge-type {
+            background: rgba(192, 120, 80, 0.12);
+            color: var(--coffee-warm);
+        }
+
+        .sizes-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .size-chip {
+            background: var(--cream);
+            border: 1px solid #e8ddd5;
+            border-radius: 10px;
+            padding: 4px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 54px;
+        }
+
+        .size-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--coffee-dark);
+            line-height: 1;
+        }
+
+        .size-ml {
+            font-size: 10px;
+            color: var(--text-muted);
+            line-height: 1.2;
+        }
+
+        .size-price {
             font-size: 11px;
             font-weight: 600;
             color: var(--coffee-warm);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .drink-bottom {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-
-        .drink-size {
-            font-size: 12px;
-            color: var(--text-muted);
-            background: var(--cream);
-            padding: 2px 8px;
-            border-radius: 20px;
-        }
-
-        .drink-price {
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--coffee-dark);
+            margin-top: 2px;
         }
 
         .drink-actions {
             display: flex;
-            flex-direction: column;
             gap: 6px;
-            flex-shrink: 0;
+            padding: 0 14px 12px;
         }
 
         .btn-icon {
@@ -246,26 +258,16 @@
         .empty-state {
             grid-column: 1/-1;
             text-align: center;
-            padding: 60px 20px;
+            padding: 60px;
             background: white;
             border-radius: 16px;
             border: 1px solid #ede3d8;
+            color: var(--text-muted);
         }
 
         .empty-icon {
             font-size: 48px;
             margin-bottom: 12px;
-        }
-
-        .empty-state p {
-            color: var(--text-muted);
-            margin-bottom: 20px;
-        }
-
-        @media (max-width: 480px) {
-            .drinks-grid {
-                grid-template-columns: 1fr;
-            }
         }
     </style>
 @endsection

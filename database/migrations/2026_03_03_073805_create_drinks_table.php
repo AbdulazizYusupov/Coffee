@@ -19,6 +19,7 @@ return new class extends Migration
             $table->enum('type', ['kofe', 'choy', 'moxito', 'boshqa'])->default('kofe');
             $table->string('photo')->nullable();
             $table->foreignId('category_id')->nullable()->constrained()->nullOnDelete();
+            $table->text('description')->nullable();
             $table->timestamps();
         });
     }

@@ -15,6 +15,7 @@ class OrderController extends Controller
     {
         $orders = Order::with(['product', 'orderDrinks.drink', 'orderDrinks.additions'])
             ->when($request->date, fn($q) => $q->whereDate('date', $request->date))
+            ->when($request->payment, fn($q) => $q->where('payment_type', $request->payment))
             ->latest('date')
             ->latest('time')
             ->paginate(15);

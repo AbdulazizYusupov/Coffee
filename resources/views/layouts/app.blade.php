@@ -52,7 +52,7 @@
     .sidebar {
       width: var(--sidebar-w);
       background: var(--coffee-dark);
-      min-height: 100vh;
+      height: 100vh;
       display: flex;
       flex-direction: column;
       position: fixed;
@@ -123,6 +123,7 @@
       padding: 16px 0;
       flex: 1;
       overflow-y: auto;
+      min-height: 0;
     }
 
     .nav-label {

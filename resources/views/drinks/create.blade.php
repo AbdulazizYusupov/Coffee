@@ -2,7 +2,7 @@
 
 @section('title', 'Yangi ichimlik')
 @section('page-title', 'Yangi ichimlik')
-@section('page-subtitle', 'Menuga yangi ichimlik qo\'shish')
+@section('page-subtitle', 'Menyuga yangi ichimlik qo\'shish')
 
 @section('content')
 
@@ -11,7 +11,7 @@
         <a href="{{ route('drinks.index') }}" class="btn-secondary">← Orqaga</a>
     </div>
 
-    <div class="form-card" style="max-width: 600px;">
+    <div class="form-card">
         <form action="{{ route('drinks.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="form-grid">
@@ -20,9 +20,9 @@
                 <div class="form-group full">
                     <label>Rasm <span class="optional">(ixtiyoriy)</span></label>
                     <div class="photo-upload" onclick="document.getElementById('photoInput').click()">
-                        <img id="photoPreview" src="" alt="" style="display:none" />
+                        <img id="photoPreview" src="" style="display:none" />
                         <div class="photo-placeholder" id="photoPlaceholder">
-                            <span class="photo-icon">📷</span>
+                            <span style="font-size:32px">📷</span>
                             <span>Rasm tanlash</span>
                         </div>
                     </div>
@@ -31,32 +31,16 @@
                     @error('photo') <span class="form-error">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- NAME --}}
-                <div class="form-group full">
+                <div class="form-group">
                     <label>Nomi <span class="req">*</span></label>
                     <input type="text" name="name" value="{{ old('name') }}" placeholder="Masalan: Latte, Cappuccino" />
                     @error('name') <span class="form-error">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- CATEGORY --}}
-                <div class="form-group full">
-                    <label>Kategoriya <span class="optional">(ixtiyoriy)</span></label>
-                    <select name="category_id">
-                        <option value="">— Tanlang —</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('category_id') <span class="form-error">{{ $message }}</span> @enderror
-                </div>
-
-                {{-- TYPE --}}
-                <div class="form-group full">
+                <div class="form-group">
                     <label>Turi <span class="req">*</span></label>
                     <div class="type-options">
-                        @foreach(['kofe' => '☕ Kofe', 'choy' => '🍵 Choy', 'moxito' => '🧃 Moxito / Salqin', 'boshqa' => '🥤 Boshqa'] as $val => $label)
+                        @foreach(['kofe' => '☕ Kofe', 'choy' => '🍵 Choy', 'moxito' => '🧃 Moxito', 'boshqa' => '🥤 Boshqa'] as $val => $label)
                             <label class="type-option">
                                 <input type="radio" name="type" value="{{ $val }}" {{ old('type', 'kofe') == $val ? 'checked' : '' }} />
                                 <span>{{ $label }}</span>
@@ -66,17 +50,52 @@
                     @error('type') <span class="form-error">{{ $message }}</span> @enderror
                 </div>
 
-                {{-- SIZE & PRICE --}}
                 <div class="form-group">
-                    <label>Hajmi (ml) <span class="req">*</span></label>
-                    <input type="number" name="size" value="{{ old('size') }}" placeholder="250" min="0" step="0.1" />
-                    @error('size') <span class="form-error">{{ $message }}</span> @enderror
+                    <label>Kategoriya</label>
+                    <select name="category_id">
+                        <option value="">— Tanlang —</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->id }}" {{ old('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('category_id') <span class="form-error">{{ $message }}</span> @enderror
                 </div>
 
-                <div class="form-group">
-                    <label>Narxi (so'm) <span class="req">*</span></label>
-                    <input type="number" name="price" value="{{ old('price') }}" placeholder="0" min="0" />
-                    @error('price') <span class="form-error">{{ $message }}</span> @enderror
+                {{-- SIZES --}}
+                <div class="form-group full">
+                    <label>Razmerlar va narxlar <span class="req">*</span></label>
+                    <div class="sizes-editor">
+                        @php
+                            $sizeDefs = [
+                                'S' => ['ml' => 200, 'label' => 'S — 200ml'],
+                                'M' => ['ml' => 300, 'label' => 'M — 300ml'],
+                                'L' => ['ml' => 400, 'label' => 'L — 400ml'],
+                            ];
+                            $oldSizes = old('sizes', []);
+                        @endphp
+                        @foreach($sizeDefs as $key => $def)
+                            @php
+                                $oldEntry = collect($oldSizes)->firstWhere('label', $key);
+                            @endphp
+                            <div class="size-row" id="sizeRow{{ $key }}">
+                                <label class="size-toggle">
+                                    <input type="checkbox" class="size-check" data-key="{{ $key }}"
+                                        onchange="toggleSize('{{ $key }}')" {{ $oldEntry ? 'checked' : '' }} />
+                                    <div class="size-badge {{ strtolower($key) }}">{{ $key }}</div>
+                                    <span class="size-def-label">{{ $def['label'] }}</span>
+                                </label>
+                                <div class="size-price-wrap" id="sizePriceWrap{{ $key }}"
+                                    style="{{ $oldEntry ? '' : 'display:none' }}">
+                                    <input type="hidden" name="sizes[{{ $loop->index }}][label]" value="{{ $key }}" />
+                                    <input type="number" name="sizes[{{ $loop->index }}][price]"
+                                        value="{{ $oldEntry['price'] ?? '' }}" placeholder="Narx (so'm)" min="0"
+                                        class="size-price-input" />
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    @error('sizes') <span class="form-error">{{ $message }}</span> @enderror
                 </div>
 
             </div>
@@ -104,53 +123,22 @@
             letter-spacing: 0;
         }
 
-        .type-options {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .type-option {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 16px;
-            background: var(--cream);
-            border: 1.5px solid #e8ddd5;
-            border-radius: 10px;
-            cursor: pointer;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--coffee-dark);
-            transition: all 0.2s;
-        }
-
-        .type-option:hover {
-            border-color: var(--coffee-warm);
-        }
-
-        .type-option input[type="radio"] {
-            display: none;
-        }
-
-        .type-option:has(input:checked) {
-            background: rgba(192, 120, 80, 0.12);
-            border-color: var(--coffee-warm);
-            color: var(--coffee-warm);
-        }
-
         .photo-upload {
-            width: 160px;
-            height: 160px;
+            width: 140px;
+            height: 140px;
             border: 2px dashed #e8ddd5;
-            border-radius: 16px;
+            border-radius: 14px;
             cursor: pointer;
             overflow: hidden;
             display: flex;
             align-items: center;
             justify-content: center;
-            transition: border-color 0.2s;
             background: var(--cream);
+            transition: border-color 0.2s;
+            flex-direction: column;
+            gap: 6px;
+            color: var(--text-muted);
+            font-size: 13px;
         }
 
         .photo-upload:hover {
@@ -163,17 +151,112 @@
             object-fit: cover;
         }
 
-        .photo-placeholder {
+        .type-options {
             display: flex;
-            flex-direction: column;
-            align-items: center;
             gap: 8px;
-            color: var(--text-muted);
-            font-size: 13px;
+            flex-wrap: wrap;
         }
 
-        .photo-icon {
-            font-size: 32px;
+        .type-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            background: var(--cream);
+            border: 1.5px solid #e8ddd5;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .type-option:has(input:checked) {
+            background: rgba(192, 120, 80, 0.12);
+            border-color: var(--coffee-warm);
+            color: var(--coffee-warm);
+        }
+
+        .type-option input {
+            display: none;
+        }
+
+        .sizes-editor {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .size-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            background: var(--cream);
+            border: 1.5px solid #e8ddd5;
+            border-radius: 12px;
+            transition: border-color 0.2s;
+        }
+
+        .size-row:has(.size-check:checked) {
+            border-color: var(--coffee-warm);
+            background: rgba(192, 120, 80, 0.06);
+        }
+
+        .size-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .size-toggle input[type="checkbox"] {
+            display: none;
+        }
+
+        .size-badge {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            border: 2px solid #e8ddd5;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .size-row:has(.size-check:checked) .size-badge {
+            background: var(--coffee-warm);
+            border-color: var(--coffee-warm);
+            color: white;
+        }
+
+        .size-def-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--coffee-dark);
+        }
+
+        .size-price-wrap {
+            margin-left: auto;
+        }
+
+        .size-price-input {
+            padding: 8px 12px;
+            border: 1.5px solid #e8ddd5;
+            border-radius: 10px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            width: 160px;
+            outline: none;
+            background: white;
+        }
+
+        .size-price-input:focus {
+            border-color: var(--coffee-warm);
         }
     </style>
 @endsection
@@ -190,6 +273,13 @@
                 };
                 reader.readAsDataURL(input.files[0]);
             }
+        }
+
+        function toggleSize(key) {
+            const wrap = document.getElementById('sizePriceWrap' + key);
+            const checked = document.querySelector(`[data-key="${key}"]`).checked;
+            wrap.style.display = checked ? 'block' : 'none';
+            if (!checked) wrap.querySelector('input[type="number"]').value = '';
         }
     </script>
 @endsection

@@ -27,11 +27,7 @@
                     @forelse($categories as $category)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
-                            <td>
-                                <a href="{{ route('categories.show', $category) }}" class="cat-link">
-                                    🗂️ {{ $category->name }}
-                                </a>
-                            </td>
+                            <td>{{ $category->name }}</td>
                             <td>
                                 <span class="badge badge-blue">{{ $category->drinks_count ?? $category->drinks()->count() }}
                                     ta</span>

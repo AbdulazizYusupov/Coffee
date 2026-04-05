@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Drink;
+use App\Models\DrinkSize;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 
 class DrinkController extends Controller
 {
@@ -13,7 +15,7 @@ class DrinkController extends Controller
     {
         $categories = Category::where('status', true)->get();
 
-        $drinks = Drink::with('category')
+        $drinks = Drink::with(['category', 'sizes'])
             ->when($request->category, fn($q) => $q->where('category_id', $request->category))
             ->latest()
             ->paginate(12);
@@ -33,18 +35,32 @@ class DrinkController extends Controller
             'name' => 'required|string|max:255',
             'type' => 'required|in:kofe,choy,moxito,boshqa',
             'category_id' => 'nullable|exists:categories,id',
-            'size' => 'required|numeric|min:0',
-            'price' => 'required|integer|min:0',
             'photo' => 'nullable|image|max:2048',
+            'sizes' => 'required|array|min:1',
+            'sizes.*.label' => 'required|in:S,M,L',
+            'sizes.*.price' => 'required|integer|min:0',
         ]);
 
-        $data = $request->only('name', 'type', 'category_id', 'size', 'price');
+        DB::transaction(function () use ($request) {
+            $data = $request->only('name', 'type', 'category_id');
 
-        if ($request->hasFile('photo')) {
-            $data['photo'] = $request->file('photo')->store('drinks', 'public');
-        }
+            if ($request->hasFile('photo')) {
+                $data['photo'] = $request->file('photo')->store('drinks', 'public');
+            }
 
-        Drink::create($data);
+            $drink = Drink::create($data);
+
+            $mlMap = ['S' => 200, 'M' => 300, 'L' => 400];
+            foreach ($request->sizes as $size) {
+                if (!empty($size['label']) && isset($size['price'])) {
+                    $drink->sizes()->create([
+                        'label' => $size['label'],
+                        'ml' => $mlMap[$size['label']],
+                        'price' => $size['price'],
+                    ]);
+                }
+            }
+        });
 
         return redirect()->route('drinks.index')->with('success', 'Ichimlik qo\'shildi');
     }
@@ -52,6 +68,7 @@ class DrinkController extends Controller
     public function edit(Drink $drink)
     {
         $categories = Category::where('status', true)->get();
+        $drink->load('sizes');
         return view('drinks.edit', compact('drink', 'categories'));
     }
 
@@ -61,23 +78,39 @@ class DrinkController extends Controller
             'name' => 'required|string|max:255',
             'type' => 'required|in:kofe,choy,moxito,boshqa',
             'category_id' => 'nullable|exists:categories,id',
-            'size' => 'required|numeric|min:0',
-            'price' => 'required|integer|min:0',
             'photo' => 'nullable|image|max:2048',
+            'sizes' => 'required|array|min:1',
+            'sizes.*.label' => 'required|in:S,M,L',
+            'sizes.*.price' => 'required|integer|min:0',
         ]);
 
-        $data = $request->only('name', 'type', 'category_id', 'size', 'price');
+        DB::transaction(function () use ($request, $drink) {
+            $data = $request->only('name', 'type', 'category_id');
 
-        if ($request->hasFile('photo')) {
-            if ($drink->photo)
+            if ($request->hasFile('photo')) {
+                if ($drink->photo)
+                    Storage::disk('public')->delete($drink->photo);
+                $data['photo'] = $request->file('photo')->store('drinks', 'public');
+            } elseif ($request->remove_photo && $drink->photo) {
                 Storage::disk('public')->delete($drink->photo);
-            $data['photo'] = $request->file('photo')->store('drinks', 'public');
-        } elseif ($request->remove_photo && $drink->photo) {
-            Storage::disk('public')->delete($drink->photo);
-            $data['photo'] = null;
-        }
+                $data['photo'] = null;
+            }
 
-        $drink->update($data);
+            $drink->update($data);
+
+            // Eski sizelarni o'chir, yangisini yoz
+            $drink->sizes()->delete();
+            $mlMap = ['S' => 200, 'M' => 300, 'L' => 400];
+            foreach ($request->sizes as $size) {
+                if (!empty($size['label']) && isset($size['price'])) {
+                    $drink->sizes()->create([
+                        'label' => $size['label'],
+                        'ml' => $mlMap[$size['label']],
+                        'price' => $size['price'],
+                    ]);
+                }
+            }
+        });
 
         return redirect()->route('drinks.index')->with('success', 'Ichimlik yangilandi');
     }
@@ -86,7 +119,7 @@ class DrinkController extends Controller
     {
         if ($drink->photo)
             Storage::disk('public')->delete($drink->photo);
-        $drink->delete();
+        $drink->delete(); // cascadeOnDelete sizes ni ham o'chiradi
         return redirect()->route('drinks.index')->with('success', 'Ichimlik o\'chirildi');
     }
 }

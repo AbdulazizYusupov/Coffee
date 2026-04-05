@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
-    // Login sahifasini ko'rsatish
     public function index()
     {
         return view('auth.login');
@@ -27,7 +26,14 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
-            return redirect()->to('/admin/users');
+
+            $user = Auth::user();
+
+            if ($user->hasRole('barista')) {
+                return redirect()->route('barista.index');
+            }
+
+            return redirect()->route('home');
         }
 
         return back()
@@ -35,7 +41,6 @@ class AuthController extends Controller
             ->withInput($request->only('username'));
     }
 
-    // Logout
     public function logout(Request $request)
     {
         Auth::logout();

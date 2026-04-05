@@ -11,6 +11,7 @@ class Order extends Model
         'product_count',
         'date',
         'time',
+        'payment_type'
     ];
 
     public function product()

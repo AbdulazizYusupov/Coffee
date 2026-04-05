@@ -16,6 +16,7 @@ return new class extends Migration {
             $table->integer('product_count')->nullable();
             $table->date('date');
             $table->time('time');
+            $table->enum('payment_type', ['cash', 'card']);
             $table->timestamps();
         });
     }

@@ -8,19 +8,24 @@
 
     <div class="section-header">
         <div class="filter-tabs">
-            <a href="{{ route('orders.index') }}" class="tab {{ !request('date') ? 'active' : '' }}">Barchasi</a>
+            <a href="{{ route('orders.index') }}"
+                class="tab {{ !request('date') && !request('payment') ? 'active' : '' }}">Barchasi</a>
             <a href="{{ route('orders.index', ['date' => today()->format('Y-m-d')]) }}"
-                class="tab {{ request('date') == today()->format('Y-m-d') ? 'active' : '' }}">Bugun</a>
+                class="tab {{ request('date') == today()->format('Y-m-d') && !request('payment') ? 'active' : '' }}">Bugun</a>
         </div>
         <div class="header-right">
-            <form method="GET" action="{{ route('orders.index') }}" class="date-filter">
-                <input type="date" name="date" value="{{ request('date') }}" onchange="this.form.submit()" />
+            <form method="GET" action="{{ route('orders.index') }}" class="filter-form" id="filterForm">
+                <input type="date" name="date" value="{{ request('date') }}"
+                    onchange="document.getElementById('filterForm').submit()" />
+                <select name="payment" onchange="document.getElementById('filterForm').submit()">
+                    <option value="">Toʻlov turi</option>
+                    <option value="cash" {{ request('payment') == 'cash' ? 'selected' : '' }}>💵 Naqd</option>
+                    <option value="card" {{ request('payment') == 'card' ? 'selected' : '' }}>💳 Karta</option>
+                </select>
             </form>
-            <a href="{{ route('orders.create') }}" class="btn-primary">+ Yangi buyurtma</a>
         </div>
     </div>
 
-    {{-- Kunlik statistika --}}
     <div class="day-stats">
         <div class="day-stat">
             <span class="day-stat-label">Jami buyurtma</span>
@@ -28,11 +33,15 @@
         </div>
         <div class="day-stat">
             <span class="day-stat-label">Jami ichimlik</span>
-            <span class="day-stat-value">{{ $orders->sum(fn($o) => $o->orderDrinks->sum('count')) }}</span>
+            <span class="day-stat-value">{{ $orders->getCollection()->sum(fn($o) => $o->orderDrinks->sum('count')) }}</span>
         </div>
         <div class="day-stat">
-            <span class="day-stat-label">Jami mahsulot</span>
-            <span class="day-stat-value">{{ $orders->sum('product_count') }}</span>
+            <span class="day-stat-label">Naqd</span>
+            <span class="day-stat-value">{{ $orders->getCollection()->where('payment_type', 'cash')->count() }}</span>
+        </div>
+        <div class="day-stat">
+            <span class="day-stat-label">Karta</span>
+            <span class="day-stat-value">{{ $orders->getCollection()->where('payment_type', 'card')->count() }}</span>
         </div>
     </div>
 
@@ -44,14 +53,14 @@
                         <th>#</th>
                         <th>Ichimliklar</th>
                         <th>Mahsulot</th>
+                        <th>To'lov</th>
                         <th>Vaqt</th>
-                        <th>Amallar</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($orders as $order)
                         <tr>
-                            <td>{{ $loop->iteration }}</td>
+                            <td>{{ $orders->firstItem() + $loop->index }}</td>
                             <td>
                                 @if($order->orderDrinks->count())
                                     <div class="drinks-list">
@@ -59,9 +68,7 @@
                                             <div class="drink-row">
                                                 <span class="drink-row-name">
                                                     ☕ {{ $od->drink->name }}
-                                                    @if($od->count > 1)
-                                                        <span class="count-x">×{{ $od->count }}</span>
-                                                    @endif
+                                                    @if($od->count > 1)<span class="count-x">×{{ $od->count }}</span>@endif
                                                 </span>
                                                 @if($od->additions->count())
                                                     <div class="additions-inline">
@@ -79,52 +86,23 @@
                             </td>
                             <td>
                                 @if($order->product)
-                                    <div class="order-item">
-                                        <span class="item-name">{{ $order->product->name }}</span>
-                                        @if($order->product_count > 1)
-                                            <span class="item-sub">×{{ $order->product_count }}</span>
-                                        @endif
-                                    </div>
+                                    <span class="product-badge">{{ $order->product->name }}</span>
+                                    @if($order->product_count > 1)<span class="count-x">×{{ $order->product_count }}</span>@endif
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif
                             </td>
                             <td>
-                                <div class="order-item">
-                                    <span class="item-name">{{ \Carbon\Carbon::parse($order->date)->format('d.m.Y') }}</span>
-                                    <span class="item-sub">{{ \Carbon\Carbon::parse($order->time)->format('H:i') }}</span>
-                                </div>
+                                <span class="badge {{ $order->payment_type === 'card' ? 'badge-blue' : 'badge-green' }}">
+                                    {{ $order->payment_type === 'card' ? '💳 Karta' : '💵 Naqd' }}
+                                </span>
                             </td>
-                            <td>
-                                <div class="action-btns">
-                                    <a href="{{ route('orders.edit', $order) }}" class="btn-icon btn-icon-edit" title="Tahrir">
-                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                        </svg>
-                                    </a>
-                                    <form action="{{ route('orders.destroy', $order) }}" method="POST"
-                                        onsubmit="return confirm('O\'chirishni tasdiqlaysizmi?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn-icon btn-icon-delete" title="O'chirish">
-                                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                <polyline points="3 6 5 6 21 6" />
-                                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                                <path d="M10 11v6" />
-                                                <path d="M14 11v6" />
-                                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                                            </svg>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
+                            <td class="text-muted">{{ \Carbon\Carbon::parse($order->date)->format('d.m') }}
+                                {{ substr($order->time, 0, 5) }}</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="empty-row">Buyurtmalar topilmadi</td>
+                            <td colspan="6" class="empty-row">Buyurtmalar topilmadi</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -133,15 +111,22 @@
     </div>
 
     @if($orders->hasPages())
-        <div class="pagination">
-            {{ $orders->appends(request()->query())->links('vendor.pagination.custom') }}
-        </div>
+        <div class="pagination">{{ $orders->appends(request()->query())->links('vendor.pagination.custom') }}</div>
     @endif
 
 @endsection
 
 @section('styles')
     <style>
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
         .filter-tabs {
             display: flex;
             gap: 6px;
@@ -152,14 +137,15 @@
             border-radius: 10px;
             font-size: 13px;
             font-weight: 500;
-            text-decoration: none;
             color: var(--text-muted);
+            text-decoration: none;
             background: white;
-            border: 1px solid #e8ddd5;
+            border: 1.5px solid #e8ddd5;
             transition: all 0.2s;
         }
 
-        .tab.active {
+        .tab.active,
+        .tab:hover {
             background: var(--coffee-warm);
             color: white;
             border-color: var(--coffee-warm);
@@ -167,28 +153,36 @@
 
         .header-right {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             align-items: center;
+            flex-wrap: wrap;
         }
 
-        .date-filter input {
+        .filter-form {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filter-form input,
+        .filter-form select {
             padding: 8px 12px;
             border: 1.5px solid #e8ddd5;
             border-radius: 10px;
             font-family: 'DM Sans', sans-serif;
             font-size: 13px;
             color: var(--coffee-dark);
+            background: white;
             outline: none;
-            cursor: pointer;
         }
 
-        .date-filter input:focus {
+        .filter-form input:focus,
+        .filter-form select:focus {
             border-color: var(--coffee-warm);
         }
 
         .day-stats {
             display: flex;
-            gap: 14px;
+            gap: 12px;
             margin-bottom: 20px;
             flex-wrap: wrap;
         }
@@ -215,54 +209,43 @@
             font-family: 'Playfair Display', serif;
             font-size: 26px;
             color: var(--coffee-dark);
-            line-height: 1;
         }
 
         .drinks-list {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 4px;
         }
 
         .drink-row {
             display: flex;
             flex-direction: column;
-            gap: 3px;
+            gap: 2px;
         }
 
         .drink-row-name {
-            font-size: 14px;
+            font-size: 13px;
             font-weight: 500;
-            color: var(--coffee-dark);
         }
 
         .count-x {
             font-size: 12px;
             color: var(--coffee-warm);
             font-weight: 600;
+            margin-left: 4px;
         }
 
         .additions-inline {
             display: flex;
+            gap: 4px;
             flex-wrap: wrap;
-            gap: 3px;
+            margin-top: 2px;
         }
 
-        .order-item {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .item-name {
-            font-size: 14px;
+        .product-badge {
+            font-size: 13px;
             font-weight: 500;
             color: var(--coffee-dark);
-        }
-
-        .item-sub {
-            font-size: 12px;
-            color: var(--text-muted);
         }
 
         .text-muted {
@@ -307,17 +290,6 @@
         .btn-icon-delete:hover {
             background: #e74c3c;
             color: white;
-        }
-
-        @media (max-width: 768px) {
-            .section-header {
-                flex-wrap: wrap;
-                gap: 10px;
-            }
-
-            .header-right {
-                flex-wrap: wrap;
-            }
         }
     </style>
 @endsection
